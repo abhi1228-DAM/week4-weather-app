@@ -1,0 +1,10 @@
+{
+  "name": "week4-weather-application",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Responsive weather dashboard using Open-Meteo APIs, modular JavaScript and localStorage.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a27">
+  <meta name="description" content="Atmos — live weather, five-day forecasts and city search in a calm, responsive weather workspace.">
+  <title>Atmos — Weather, in perspective</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="css/weather-icons.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to weather</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="Atmos home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>atmos<span class="brand-period">.</span></span></a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#conditions">Conditions</a>
+        <a href="#forecast">Forecast</a>
+        <a href="#map">Weather map</a>
+      </nav>
+      <div class="top-actions">
+        <span class="live-indicator"><i></i><span id="connectionStatus">LIVE DATA</span></span>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="Switch theme" title="Switch theme"><span id="themeIcon" aria-hidden="true">◐</span></button>
+        <button class="profile-chip" id="unitToggle" type="button" aria-label="Switch temperature unit">°C <span>/</span> °F</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="intro-row">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-pulse"></span> ATMOSPHERIC INTELLIGENCE <span class="eyebrow-divider">/</span> <time id="todayLabel"></time></p>
+        <h1>Weather, in <span>perspective.</span></h1>
+        <p class="intro-copy">A clearer view of the sky, wherever your day takes you.</p>
+      </div>
+      <div class="intro-meta"><span class="meta-line"></span><span>GLOBAL CONDITIONS<br><b>ONE VIEW AT A TIME</b></span></div>
+    </section>
+
+    <section class="search-section" aria-label="Find a city">
+      <form id="searchForm" class="search-form" autocomplete="off">
+        <label class="search-label" for="citySearch"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search for a city</span></label>
+        <input id="citySearch" name="city" type="search" maxlength="90" placeholder="Search city, region or country…" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off">
+        <button id="searchButton" class="search-submit" type="submit"><span>Explore</span><span aria-hidden="true">↗</span></button>
+        <div id="suggestions" class="suggestions" role="listbox" aria-label="City suggestions" hidden></div>
+      </form>
+      <button class="location-button" id="locationButton" type="button"><span aria-hidden="true">◎</span> Use my location</button>
+    </section>
+
+    <section class="favorites-row" aria-label="Favorite cities">
+      <div class="favorites-label"><span>PINNED PLACES</span><i></i></div>
+      <div id="favoritesList" class="favorites-list"></div>
+      <button class="favorite-manage" id="manageFavorites" type="button" hidden>Manage</button>
+    </section>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span class="error-mark" aria-hidden="true">!</span>
+      <div><strong id="errorTitle">Weather unavailable</strong><p id="errorMessage">Check the city name and try again.</p></div>
+      <button id="retryButton" type="button" class="retry-button">Try again</button>
+      <button id="dismissError" type="button" class="dismiss-error" aria-label="Dismiss message">×</button>
+    </div>
+
+    <div id="loadingState" class="loading-state" role="status" aria-live="polite" hidden>
+      <div class="loading-orbit"><span></span><i></i></div>
+      <strong>Reading the atmosphere</strong>
+      <span>Gathering current conditions and forecast…</span>
+    </div>
+
+    <div id="weatherContent" class="weather-content" hidden>
+      <section id="conditions" class="dashboard-grid" aria-labelledby="locationName">
+        <article class="current-card weather-panel">
+          <div class="current-topline">
+            <div><p class="section-index">01 / CURRENT CONDITIONS</p><div class="location-heading"><span class="pin-icon" aria-hidden="true">⌖</span><h2 id="locationName">Dallas, Texas</h2><button id="favoriteToggle" class="favorite-toggle" type="button" aria-label="Add city to favorites" title="Add to favorites">☆</button></div><p class="location-local-time" id="localTime">LOCAL TIME —</p></div>
+            <div class="current-updated"><span class="update-dot"></span><span id="updatedLabel">UPDATED JUST NOW</span></div>
+          </div>
+          <div class="current-main">
+            <div class="temperature-block"><div class="temperature-line"><strong id="currentTemperature">--</strong><span id="currentUnit">°C</span></div><p id="currentDescription">Weather condition</p><span id="feelsLike" class="feels-like">Feels like --°</span></div>
+            <div id="heroWeatherIcon" class="hero-weather-icon weather-icon clear" aria-hidden="true"><span class="sun-core"></span><i class="sun-ray ray-a"></i><i class="sun-ray ray-b"></i><i class="sun-ray ray-c"></i></div>
+          </div>
+          <div class="current-bottom"><div class="current-date"><span id="currentDay">TODAY</span><b id="currentDate">—</b></div><div class="current-condition-pill"><span id="conditionGlyph">☼</span><span id="conditionSummary">—</span></div><button id="shareButton" class="share-button" type="button"><span aria-hidden="true">↗</span> Share</button></div>
+          <div class="current-watermark" aria-hidden="true">ATMOS / 01</div>
+        </article>
+
+        <article class="details-card weather-panel">
+          <div class="panel-heading"><div><p class="section-index">02 / ATMOSPHERE</p><h2>Weather details</h2></div><span class="panel-heading-mark" aria-hidden="true">◌</span></div>
+          <div class="detail-grid">
+            <div class="detail-item"><span class="detail-icon">◉</span><span class="detail-label">FEELS LIKE</span><strong id="detailFeels">--°</strong><small id="feelsHint">Perceived temperature</small></div>
+            <div class="detail-item"><span class="detail-icon">◌</span><span class="detail-label">HUMIDITY</span><strong id="detailHumidity">--%</strong><small>Relative humidity</small></div>
+            <div class="detail-item"><span class="detail-icon">↗</span><span class="detail-label">WIND</span><strong id="detailWind">--</strong><small id="windDirection">Direction —</small></div>
+            <div class="detail-item"><span class="detail-icon">⌁</span><span class="detail-label">PRESSURE</span><strong id="detailPressure">-- hPa</strong><small>Sea-level pressure</small></div>
+            <div class="detail-item"><span class="detail-icon">☁</span><span class="detail-label">CLOUD COVER</span><strong id="detailCloud">--%</strong><small>Cloudiness</small></div>
+            <div class="detail-item"><span class="detail-icon">☀</span><span class="detail-label">UV INDEX</span><strong id="detailUv">--</strong><small id="uvLabel">Daily maximum</small></div>
+          </div>
+          <div class="sun-times"><div><span class="sun-time-icon sunrise">↑</span><span><small>SUNRISE</small><strong id="sunriseTime">--:--</strong></span></div><div class="sun-arc" aria-hidden="true"><i></i></div><div><span class="sun-time-icon sunset">↓</span><span><small>SUNSET</small><strong id="sunsetTime">--:--</strong></span></div></div>
+        </article>
+      </section>
+
+      <section class="hourly-panel weather-panel" aria-labelledby="hourlyTitle">
+        <div class="section-heading-row"><div><p class="section-index">03 / THE NEXT HOURS</p><h2 id="hourlyTitle">Through the day</h2></div><span class="section-side-note" id="hourlyNote">NEXT 12 HOURS <i></i> LOCAL TIME</span></div>
+        <div class="hourly-chart-wrap"><svg id="hourlyChart" class="hourly-chart" viewBox="0 0 900 138" role="img" aria-label="Hourly temperature trend for the next twelve hours"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#79b7cf" stop-opacity=".22"/><stop offset="100%" stop-color="#79b7cf" stop-opacity="0"/></linearGradient></defs><path id="chartArea" d="" fill="url(#chartFill)"></path><path id="chartLine" d="" fill="none" stroke="#8bc5d5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path><g id="chartPoints"></g></svg></div>
+        <div id="hourlyStrip" class="hourly-strip"></div>
+      </section>
+
+      <section id="forecast" class="forecast-panel weather-panel" aria-labelledby="forecastTitle">
+        <div class="section-heading-row"><div><p class="section-index">04 / LOOKING AHEAD</p><h2 id="forecastTitle">Five-day forecast</h2></div><span class="section-side-note">DAILY OUTLOOK <i></i> 5 DAYS</span></div>
+        <div id="forecastList" class="forecast-list"></div>
+      </section>
+
+      <section class="bottom-grid">
+        <article id="map" class="map-panel weather-panel">
+          <div class="section-heading-row map-heading"><div><p class="section-index">05 / GEOGRAPHY</p><h2>On the map</h2></div><a id="mapLink" class="map-external" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Open map ↗</a></div>
+          <div class="map-frame"><div id="weatherMap" class="map-canvas" role="application" aria-label="Interactive OpenStreetMap map of the selected weather location"></div><div class="map-coordinate" id="mapCoordinate">LAT — / LON —</div></div>
+        </article>
+        <aside class="insight-card weather-panel">
+          <p class="section-index">06 / SKY NOTES</p><div class="insight-symbol" id="insightSymbol" aria-hidden="true">✳</div><h2 id="insightTitle">A note on today's weather</h2><p id="weatherInsight">Weather insights will appear here when conditions load.</p>
+          <div class="source-credit"><span>DATA SOURCE</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com ↗</a></div>
+        </aside>
+      </section>
+      <p class="advisory-note"><span aria-hidden="true">ⓘ</span> Forecast information is model guidance, not an official emergency alert. Check your local weather authority for warnings.</p>
+    </div>
+
+    <section class="welcome-placeholder" id="welcomePlaceholder">
+      <div class="placeholder-orb" aria-hidden="true"><span></span><i></i></div>
+      <p class="section-index">A LITTLE MORE SKY, A LITTLE LESS NOISE</p>
+      <h2>Find your place<br>in the forecast.</h2>
+      <p>Search for a city or use your location to see current conditions, the next five days and the hours ahead.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="footer-inner"><a class="footer-brand" href="#">atmos<span>.</span></a><span>BUILT FOR CLEARER DAYS <i></i> REAL WEATHER DATA</span><span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a></span></div></footer>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite"></div>
+</body>
+</html>
